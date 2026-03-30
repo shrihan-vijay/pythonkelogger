@@ -1,0 +1,75 @@
+from datetime import datetime  # used for timestamps
+
+
+def current_timestamp():
+    now = datetime.now()  # get current date + time
+    milliseconds = str(now.microsecond // 1000).zfill(3)  # convert microseconds to milliseconds
+    formatted = now.strftime("%Y-%m-%d %H:%M:%S")  # format main date/time
+    return "[" + formatted + "," + milliseconds + "]"  # combine into final format
+
+
+def write_entry(file_handle, message):
+    # write timestamp + message to file
+    file_handle.write(current_timestamp() + ": " + message + "\n")
+    # flush ensures it immediately saves instead of waiting
+    file_handle.flush()
+
+
+def process_text(user_text, file_handle):
+    # loop through every character in what the user typed
+    for character in user_text:
+
+        # if spacebar pressed
+        if character == " ":
+            write_entry(file_handle, "Key.space")
+
+        # if it is a letter
+        elif character.isalpha():
+            # check if uppercase (simulate shift key)
+            if character.isupper():
+                write_entry(file_handle, "Key.shift")  # log shift first
+                write_entry(file_handle, "'" + character.lower() + "'")
+            else:
+                write_entry(file_handle, "'" + character + "'")
+
+        # if it is a number
+        elif character.isdigit():
+            write_entry(file_handle, "'" + character + "'")
+
+        # everything else (symbols, punctuation, etc.)
+        else:
+            write_entry(file_handle, "SpecialKey(" + character + ")")
+
+    # after processing the whole line, simulate pressing Enter
+    write_entry(file_handle, "Key.enter")
+
+
+def main():
+    # name of output file where logs are saved
+    output_filename = "logged_keys.txt"
+
+    print("Input Tracker Running (logs only what you type here)")
+    print("Enter text and press Enter.")
+    print("Type EXIT to stop.\n")
+
+    # open file in append mode so it doesn't overwrite previous logs
+    with open(output_filename, "a", encoding="utf-8") as logfile:
+
+        # keep running until user types EXIT
+        while True:
+            user_input = input(">>> ")  # prompt user for input
+
+            # if user wants to stop
+            if user_input.strip().upper() == "EXIT":
+                write_entry(logfile, "Key.enter")  # log final enter
+                break  # exit loop
+
+            # otherwise process and log each character
+            process_text(user_input, logfile)
+
+    print("Logging complete. File saved as:", output_filename)
+
+
+# standard Python main check
+if __name__ == "__main__":
+    main()
